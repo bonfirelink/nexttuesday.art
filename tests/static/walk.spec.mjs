@@ -3,7 +3,7 @@
 // document must never be wider than the viewport at any step (L6).
 import { test, expect } from "../helpers/fixtures.mjs";
 
-const PAGES = ["/", "/embers/", "/not-not-philo/", "/intersect/", "/events/", "/404.html"];
+const PAGES = ["/", "/embers/", "/not-not-philo/", "/intersect/", "/events/", "/events/not-not-philo-vol-1/", "/events/not-not-philo-vol-2/", "/events/not-not-philo-vol-3/", "/events/not-not-philo-vol-4/", "/404.html"];
 const STEP = 400; // px per scroll step: apertures, orbits and the bleed layer can overflow mid-scroll
 const WALK_TIMEOUT = 90_000; // the home page alone takes ~20 s to walk on a quiet machine, more under parallel load
 const MAX_STEPS = 200; // runaway guard for pages whose height keeps growing

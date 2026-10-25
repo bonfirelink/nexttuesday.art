@@ -710,9 +710,25 @@ element carries `data-nts-copy="key"` and sync rewrites its inner HTML; a
 (tags stripped). `site.json` holds the initiatives (below), the footer,
 the handles.
 `events.json` is the ledger (fields: id, date, display_date, title, kind,
-world, place, line, status, link). To change copy or add an event, edit
+world, place, line, link). To change copy or add an event, edit
 the JSON, run `node tools/sync.mjs`, commit both. The text is also in the
 HTML, so pages stay readable and greppable; the JSON wins on conflict.
+
+There is no `status` field: sync derives upcoming or past from `date` and
+the build day (Geneva's; `NTS_TODAY=YYYY-MM-DD` pins it, as the tests do). An
+ISO day is past once it is before today, so the day itself is still upcoming;
+an ISO month (`2026-11`) once the month is over; any other value (`weekly`,
+`null`) is always upcoming. The status only moves when sync runs, and
+`--check` goes red on the day an event passes until it is run again.
+
+An event whose `link` is `events/<slug>/` has a page of its own, written by
+sync from `tools/event-page.mjs` (a stopgap: one template, its words the copy
+keys `event.<id>.*`: `tagline`, `when`, `p1`..`pN`, `fig`, `entry`, `meta.*`,
+`og.*`; the poster is `poster-{600,1200}.webp` in its folder). Never edit
+such a page by hand. On those pages Events is the current nav item. On
+`/not-not-philo/`, `nts:volumes` lists the past volumes (`philo.vol<N>.*`
+copy, numbered by the id `nnp-<N>`) and `nts:next` shows the earliest
+upcoming volume, else the placeholder; so the volume list grows as dates pass.
 
 A copy value may hold markup (tags are stripped for `<meta>` and `<title>`). The EMBERS
 wordmark's copy is plain "EMBERS": an element that also carries `data-nts-xi`

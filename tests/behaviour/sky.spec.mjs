@@ -213,7 +213,7 @@ test.describe("S7 the nav at desktop width", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
   test("no sigil in the nav links, and the links do not move from page to page", async ({ page }) => {
     const xs = [];
-    for (const p of ["/", "/embers/", "/not-not-philo/", "/intersect/", "/events/"]) {
+    for (const p of ["/", "/embers/", "/not-not-philo/", "/intersect/", "/events/", "/events/not-not-philo-vol-4/"]) {
       await open(page, p);
       xs.push(await page.evaluate(() => ({
         sigils: document.querySelectorAll(".nts-nav .nts-sigil").length,

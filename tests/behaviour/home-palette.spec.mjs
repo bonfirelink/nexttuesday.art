@@ -86,7 +86,7 @@ test("C5 one favicon on every page: the sigil in ink on the beige", async ({ pag
   const t = await tokens(page);
   const hex = (s) => "#" + rgb(s).slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join("");
   const icons = [];
-  for (const p of ["/", "/embers/", "/not-not-philo/", "/intersect/", "/events/"]) {
+  for (const p of ["/", "/embers/", "/not-not-philo/", "/intersect/", "/events/", "/events/not-not-philo-vol-4/"]) {
     const html = await (await request.get(process.env.NTS_BASE + p)).text();
     icons.push(decodeURIComponent(html.match(/<link rel="icon" href="([^"]+)"/)[1]));
   }
