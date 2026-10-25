@@ -147,6 +147,8 @@ html:not(.js) .turn .secret { opacity: 1; transform: none; visibility: visible; 
 .ev-sub { display: block; margin-top: .1rem; color: var(--w-muted); }
 .ev-map { color: var(--w-fg); text-decoration: underline; text-decoration-color: var(--w-line-strong); text-decoration-thickness: 1px; text-underline-offset: .22em; }
 .ev-map:hover { text-decoration-color: currentColor; }
+/* the street and the town each stay whole: the address breaks at its comma */
+.ev-nb { white-space: nowrap; }
 .ev-ico { display: inline-block; width: 1em; height: 1em; margin-right: .3em; vertical-align: -.14em; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .ev-free.philo-bar { font-size: .78rem; letter-spacing: .08em; margin-left: var(--philo-off); }
 /* the card's last line: the calendar link while the salon is ahead, the day it took place once past */

@@ -709,7 +709,7 @@ element carries `data-nts-copy="key"` and sync rewrites its inner HTML; a
 `<meta … data-nts-copy="key" content="…">` gets its `content` rewritten
 (tags stripped). `site.json` holds the initiatives (below), the footer,
 the handles.
-`events.json` is the ledger (fields: id, date, display_date, title, kind,
+`events.json` is the ledger (fields: id, date, time (optional), display_date, title, kind,
 world, place, line, link). To change copy or add an event, edit
 the JSON, run `node tools/sync.mjs`, commit both. The text is also in the
 HTML, so pages stay readable and greppable; the JSON wins on conflict.
@@ -725,7 +725,12 @@ An event whose `link` is `events/<slug>/` has a page of its own, written by
 sync from `tools/event-page.mjs` (a stopgap: one template, its words the copy
 keys `event.<id>.*`: `tagline`, `when`, `p1`..`pN`, `fig`, `alt`, `entry`, `meta.*`,
 `og.*`; the poster is `poster-{600,1200}.webp` in its folder). Never edit
-such a page by hand. On those pages Events is the current nav item. On
+such a page by hand. Beside it sync writes `event.ics` from the event's `date`
+and `time` (`"20:00-22:00"`, Geneva's hours, carried with a VTIMEZONE), and
+`--check` compares it too. The page follows the status: upcoming, it links
+that file and shows its `entry`; past, it says the day it took place
+(`event.past`) and links neither. Its foot links the neighbouring volumes by
+date. On those pages Events is the current nav item. On
 `/not-not-philo/`, `nts:volumes` lists the past volumes (`philo.vol<N>.*`
 copy, numbered by the id `nnp-<N>`) and `nts:next` shows the earliest
 upcoming volume, else the placeholder; so the volume list grows as dates pass.

@@ -102,3 +102,52 @@ test.describe("S4: the wordmark's Es are wrapped by sync", () => {
     expect(out).toContain(plain(" data-nts-xiph"));
   });
 });
+
+// S5 an event page follows the day: while the event is ahead it links its calendar
+// file and shows its entry; once past it says when it took place and links neither.
+// The calendar file beside it is Geneva's hours in RFC 5545 form, and sync checks it.
+test.describe("S5: event pages: upcoming or past, and the calendar file", () => {
+  const VOL4 = "site/events/not-not-philo-vol-4/";
+  const ICS = 'href="/events/not-not-philo-vol-4/event.ics"';
+  let dir;
+  test.beforeEach(() => { dir = mkdtempSync(path.join(tmpdir(), "nts-sync-")); cpSync(path.join(root, "site"), path.join(dir, "site"), { recursive: true }); });
+  test.afterEach(() => rmSync(dir, { recursive: true, force: true }));
+  const sync = (flags, today) => spawnSync(process.execPath, [path.join(root, "tools/sync.mjs"), ...flags], { cwd: dir, encoding: "utf8", env: { ...process.env, NTS_SYNC_ROOT: dir, NTS_TODAY: today } });
+  const page = (rel) => readFileSync(path.join(dir, rel, "index.html"), "utf8");
+
+  test("on the day itself the event is upcoming: calendar link and entry, no past line", () => {
+    expect(sync([], "2026-10-27").status).toBe(0);
+    const html = page(VOL4);
+    expect(html).toContain(ICS);
+    expect(html).toContain('data-nts-copy="event.nnp-4.entry"');
+    expect(html).not.toContain('class="ev-past"');
+  });
+  test("the day after, it is past: the day it took place, no calendar link, no entry", () => {
+    expect(sync([], "2026-10-28").status).toBe(0);
+    const html = page(VOL4);
+    expect(html).toMatch(/class="ev-past"><span data-nts-copy="event.past">[^<]+<\/span> <time datetime="2026-10-27">Tuesday 27 October 2026<\/time>\.<\/p>/);
+    expect(html).not.toContain(ICS);
+    expect(html).not.toContain('data-nts-copy="event.nnp-4.entry"');
+  });
+  test("the calendar file holds the evening in Geneva's time, in folded CRLF lines", () => {
+    expect(sync([], "2026-10-01").status).toBe(0);
+    const ics = readFileSync(path.join(dir, VOL4, "event.ics"), "utf8");
+    expect(ics.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
+    expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
+    expect(ics.replace(/\r\n/g, "")).not.toMatch(/[\r\n]/);
+    for (const line of ics.split("\r\n")) expect(Buffer.byteLength(line), line).toBeLessThanOrEqual(75);
+    const flat = ics.replace(/\r\n /g, "");
+    expect(flat).toContain("TZID:Europe/Zurich\r\n");
+    expect(flat).toContain("DTSTART;TZID=Europe/Zurich:20261027T200000\r\n");
+    expect(flat).toContain("DTEND;TZID=Europe/Zurich:20261027T220000\r\n");
+    expect(flat).toContain("UID:nnp-4@nexttuesday.art\r\n");
+    expect(flat).toContain("URL:https://nexttuesday.art/events/not-not-philo-vol-4/\r\n");
+  });
+  test("--check reports a calendar file edited by hand", () => {
+    const p = path.join(dir, VOL4, "event.ics");
+    writeFileSync(p, readFileSync(p, "utf8").replace("T200000", "T190000"));
+    const r = sync(["--check"], "2026-10-01");
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain(`would change ${VOL4}event.ics`);
+  });
+});

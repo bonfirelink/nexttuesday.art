@@ -40,7 +40,7 @@ export function eventPage(e, COPY, nav = {}) {
   const row = (label, value, attr) => `<div><dt data-nts-copy="event.facts.${label}">${COPY['event.facts.' + label]}</dt><dd${attr || ''}>${value}</dd></div>`;
   const facts = [
     row('when', `<time class="ev-main" datetime="${e.date}">${day}</time>${hours ? `<span class="ev-sub">${hours}</span>` : ''}`),
-    row('where', `<span class="ev-main">${esc(venue)}</span>${address ? `<a class="ev-sub ev-map" href="${mapHref(address)}">${ICON.pin}<span>${esc(address)}</span></a>` : ''}`),
+    row('where', `<span class="ev-main">${esc(venue)}</span>${address ? `<a class="ev-sub ev-map" href="${mapHref(address)}">${ICON.pin}${address.split(', ').map((part) => `<span class="ev-nb">${esc(part)}</span>`).join(', ')}</a>` : ''}`),
     row('spoken', COPY['event.spoken'], ' data-nts-copy="event.spoken"'),
     !past && c('entry') !== undefined ? row('entry', `<span class="ev-free philo-bar caps" data-nts-copy="${k}entry">${c('entry')}</span>`) : '',
   ].filter(Boolean).join('\n');
