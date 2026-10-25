@@ -3,7 +3,7 @@
 // The page of one event (site/<link>index.html), as the skeleton tools/sync.mjs
 // then fills: its shared regions and every data-nts-copy slot. One template for
 // every volume of NOT NOT PHILO; the event is a row of events.json, its words are
-// the copy keys `event.<id>.*` (tagline, when, p1..pN, fig, meta, og, entry).
+// the copy keys `event.<id>.*` (tagline, when, p1..pN, fig, alt, meta, og, entry).
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ORIGIN = 'https://nexttuesday.art';
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23f4ecdc'/%3E%3Cg fill='none' stroke='%23141312' stroke-width='3'%3E%3Ccircle cx='32' cy='32' r='26'/%3E%3Cpath d='M32 11L41.3 51.8L15.2 19.1L52.9 37.3L11.1 37.3L48.8 19.1L22.7 51.8Z'/%3E%3C/g%3E%3C/svg%3E";
@@ -74,7 +74,7 @@ export function eventPage(e, COPY) {
 ${facts}
     </dl>
     <figure class="ev-plate">
-      <div class="mat"><img src="${poster}-1200.webp" srcset="${poster}-600.webp 600w, ${poster}-1200.webp 1200w" sizes="(min-width: 900px) 17rem, calc(100vw - 32px)" width="1200" height="1200" loading="lazy" decoding="async" alt="${esc(`The poster for ${e.title}: red and charcoal lettering over swirling grey stripes`)}"></div>
+      <div class="mat"><img src="${poster}-1200.webp" srcset="${poster}-600.webp 600w, ${poster}-1200.webp 1200w" sizes="(min-width: 900px) 17rem, calc(100vw - 32px)" width="1200" height="1200" loading="lazy" decoding="async" alt="${esc(c('alt'))}"></div>
       <figcaption class="ev-cap" data-nts-copy="${k}fig">${c('fig')}</figcaption>
     </figure>
     <div class="ev-body prose">

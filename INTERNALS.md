@@ -723,7 +723,7 @@ an ISO month (`2026-11`) once the month is over; any other value (`weekly`,
 
 An event whose `link` is `events/<slug>/` has a page of its own, written by
 sync from `tools/event-page.mjs` (a stopgap: one template, its words the copy
-keys `event.<id>.*`: `tagline`, `when`, `p1`..`pN`, `fig`, `entry`, `meta.*`,
+keys `event.<id>.*`: `tagline`, `when`, `p1`..`pN`, `fig`, `alt`, `entry`, `meta.*`,
 `og.*`; the poster is `poster-{600,1200}.webp` in its folder). Never edit
 such a page by hand. On those pages Events is the current nav item. On
 `/not-not-philo/`, `nts:volumes` lists the past volumes (`philo.vol<N>.*`
