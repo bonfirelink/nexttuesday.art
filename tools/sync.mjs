@@ -16,7 +16,13 @@
      <!-- nts:events upcoming -->, <!-- nts:events past -->, <!-- nts:events world=embers -->,
      <!-- nts:events upcoming limit=3 heading=none -->  subsets (same close marker; heading=h2|h3|none)
      <!-- nts:still embers|philo|intersect -->…<!-- /nts:still -->  a still frame
+     <!-- nts:volumes -->…<!-- /nts:volumes -->      /not-not-philo/'s list of past volumes, from the ledger
+     <!-- nts:next -->…<!-- /nts:next -->            its "next volume" section: the upcoming volume, else the placeholder
    A fragment takes the still named <world>-sm when there is one (philo-sm), else <world>.
+   Event pages: every event whose `link` is events/<slug>/ has its page written from
+   tools/event-page.mjs (its words are copy keys event.<id>.*), then filled like any page.
+   The ledger's upcoming/past is derived from each event's `date` and today (NTS_TODAY=YYYY-MM-DD
+   sets today, in the tests): see statusOf.
    Attributes:
      data-nts-copy="key"      the element's inner HTML becomes copy.json[key]
      data-nts-xi              with data-nts-copy: each E of the copy is wrapped in
@@ -45,9 +51,10 @@
    tests/static/sync.spec.mjs.
    NTS_SYNC_ROOT=<dir> syncs another tree with a site/ in it instead of this
    repo's (a broken copy, in the tests). */
-import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { eventPage } from './event-page.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = process.env.NTS_SYNC_ROOT || join(here, '..');
@@ -58,6 +65,18 @@ const json = (p) => JSON.parse(read(p));
 
 const SITE = json(join(nts, 'content', 'site.json'));
 const EVENTS = json(join(nts, 'content', 'events.json'));
+// the build day: Geneva's, or NTS_TODAY (YYYY-MM-DD) to pin it
+const TODAY = process.env.NTS_TODAY || new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' });
+if (!/^\d{4}-\d{2}-\d{2}$/.test(TODAY)) { console.error(`sync: NTS_TODAY must be YYYY-MM-DD, got ${TODAY}`); process.exit(1); }
+// An ISO day is past once it is before today (the day itself is still upcoming); an ISO
+// month (2026-11) once the month is over; anything else ("weekly", null) never ends.
+const statusOf = (e) => {
+  const d = String(e.date);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d < TODAY ? 'past' : 'upcoming';
+  if (/^\d{4}-\d{2}$/.test(d)) return d < TODAY.slice(0, 7) ? 'past' : 'upcoming';
+  return 'upcoming';
+};
+EVENTS.forEach((e) => { e.status = statusOf(e); });
 const COPY = json(join(nts, 'content', 'copy.json'));
 const SPRITE = read(join(nts, 'sigils.svg')).trim();
 const EMBLEM = { core: read(join(nts, 'parts', 'emblem-core.html')).trim(), orbits: read(join(nts, 'parts', 'emblem-orbits.html')).trim() };
@@ -175,6 +194,43 @@ function ledger(prefix, opts) {
   return out.trim();
 }
 
+// NOT NOT PHILO's volumes are the philo events that have a page, numbered by id (nnp-4)
+const volumes = () => EVENTS.filter((e) => e.world === 'philo' && /^events\/[^/]+\/$/.test(e.link)).sort((a, b) => a.date.localeCompare(b.date));
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const volName = (e) => e.title.split(': ').slice(1).join(': ');
+
+// the past volumes, oldest first; the list grows as events pass
+function volumeList(prefix) {
+  return volumes().filter((e) => e.status === 'past').map((e) => {
+    const n = e.id.split('-')[1], k = `philo.vol${n}.`;
+    for (const f of ['title', 'q', 'line', 'when']) if (COPY[k + f] === undefined) fail(`copy.json has no ${k}${f}, which the volume list of ${e.id} needs`);
+    return `<li class="volume" id="vol-${n}" data-nts-draw="fade">
+<p class="num">${ROMAN[n]}<small>Volume ${n}</small></p>
+<h3><a href="${prefix}${e.link}" data-nts-copy="${k}title">${esc(COPY[k + 'title'])}</a></h3>
+<p class="q" data-nts-copy="${k}q">${COPY[k + 'q']}</p>
+<p class="l" data-nts-copy="${k}line">${COPY[k + 'line']}</p>
+<p class="when" data-nts-copy="${k}when">${COPY[k + 'when']}</p>
+</li>`;
+  }).join('\n');
+}
+
+// the next volume: the earliest upcoming one, else the placeholder
+function nextVolume(prefix) {
+  const e = volumes().find((v) => v.status === 'upcoming');
+  if (!e) return `<h2 data-nts-copy="philo.next.title">${COPY['philo.next.title']}</h2>
+<div class="prose">
+<p data-nts-copy="philo.next.body1">${COPY['philo.next.body1']}</p>
+<p class="incant" data-nts-copy="philo.next.body2">${COPY['philo.next.body2']}</p>
+</div>`;
+  const href = prefix + e.link;
+  return `<h2><span data-nts-copy="philo.next.upcoming">${COPY['philo.next.upcoming']}</span> <a href="${href}">${esc(volName(e))}</a></h2>
+<div class="prose">
+<p class="incant" data-nts-copy="event.${e.id}.tagline">${COPY[`event.${e.id}.tagline`]}</p>
+<p>${esc(e.display_date)} · ${esc(e.place)}</p>
+<p><a href="${href}" data-nts-copy="philo.next.more">${COPY['philo.next.more']}</a></p>
+</div>`;
+}
+
 function parseOpts(s) {
   const o = {};
   for (const tok of s.trim().split(/\s+/).filter(Boolean)) {
@@ -216,18 +272,22 @@ function replaceInner(html, attr, resolve) {
   return out + html.slice(last);
 }
 
-function sync(file) {
+// `skeleton` is a generated page's text (an event page); `before` is what is on disk
+function sync(file, skeleton) {
   const rel = relative(site, file).split(sep);
   const prefix = '/';
-  const page = rel.length >= 2 ? rel[rel.length - 2] : 'home';
-  const before = read(file);
-  let html = before;
+  // an event's page is the Events page's child: Events is the current item
+  const page = rel[0] === 'events' ? 'events' : rel.length >= 2 ? rel[rel.length - 2] : 'home';
+  const before = skeleton === undefined || existsSync(file) ? read(file) : '';
+  let html = skeleton ?? before;
   html = region(html, 'sprite', () => SPRITE);
   html = region(html, 'header', () => header(prefix, page));
   html = region(html, 'footer', () => footer(prefix));
   html = region(html, 'emblem', (args) => EMBLEM[args.trim()] || '');
   html = region(html, 'events', (args) => ledger(prefix, parseOpts(args)));
   html = region(html, 'still', (args) => STILLS[args.trim()] || '');
+  html = region(html, 'volumes', () => volumeList(prefix));
+  html = region(html, 'next', () => nextVolume(prefix));
   html = replaceInner(html, 'data-nts-copy', (k, tag, attrs) => {
     let v = COPY[k];
     if (v === undefined) return undefined;
@@ -270,19 +330,23 @@ const args = process.argv.slice(2);
 const check = args.includes('--check');
 const targets = args.filter((a) => !a.startsWith('--'));
 const files = targets.length ? targets.flatMap((t) => { const p = join(root, t); return statSync(p).isDirectory() ? walk(p) : [p]; }) : walk(site);
+// the event pages are written from their template, whether or not the file exists yet
+const generated = new Map(EVENTS.filter((e) => /^events\/[^/]+\/$/.test(e.link)).map((e) => [join(site, e.link, 'index.html'), e]));
+for (const g of generated.keys()) if (!files.includes(g) && (!targets.length || targets.some((t) => g.startsWith(join(root, t))))) files.push(g);
 let changed = 0;
 const filled = new Map(); // code file under _nts -> the regions it holds
 for (const f of files) {
-  const src = read(f);
+  const e = generated.get(f);
+  const src = e ? eventPage(e, COPY) : read(f);
   const code = /\.(css|js)$/.test(f);
   if (!code && !/<!-- nts:|data-nts-(copy|fragment)=/.test(src)) continue;
-  const r = code ? syncCode(f) : sync(f);
+  const r = code ? syncCode(f) : sync(f, e ? src : undefined);
   if (code) filled.set(r.rel, r.filled);
   const { before, after } = r;
   if (before !== after) {
     changed++;
     if (check) console.log('would change', relative(root, f));
-    else { writeFileSync(f, after); console.log('synced', relative(root, f)); }
+    else { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, after); console.log('synced', relative(root, f)); }
   }
 }
 // every region is in its file, whenever that file was synced

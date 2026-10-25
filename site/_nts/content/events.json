@@ -8,8 +8,18 @@
 "world": "nts",
 "place": "Geneva",
 "line": "Share a meal. Share a story. Share a dream. The place is whispered on the day.",
-"status": "upcoming",
 "link": ""
+},
+  {
+"id": "nnp-4",
+"date": "2026-10-27",
+"display_date": "Tue 27 Oct 2026",
+"title": "NOT NOT PHILO, Vol. 4: The Shape of the Unspoken",
+"kind": "philo salon",
+"world": "philo",
+"place": "La Galerie, Rue de l'Industrie 13, 1201 Geneva",
+"line": "Cartographies of silence, whispers and sighs",
+"link": "events/not-not-philo-vol-4/"
 },
   {
 "id": "ravember-2026",
@@ -20,20 +30,7 @@
 "world": "embers",
 "place": "Geneva, place to be revealed",
 "line": "Remember, remember... the rave of November. This year in Geneva, and open to all. Date and place to be revealed.",
-"status": "upcoming",
 "link": "embers/"
-},
-  {
-"id": "nnp-4",
-"date": null,
-"display_date": "Soon",
-"title": "NOT NOT PHILO, Vol. 4",
-"kind": "philo salon",
-"world": "philo",
-"place": "To be announced",
-"line": "A new question is ripening. Watch @next.tuesday.society.",
-"status": "upcoming",
-"link": "not-not-philo/"
 },
   {
 "id": "vieusseux-2026",
@@ -44,7 +41,6 @@
 "world": "embers",
 "place": "Vieusseux main stage, Geneva",
 "line": "We infiltrated it and threw a DAY RAVE on the main stage. Just like that. Outdoors, riding sunset, free entrance.",
-"status": "past",
 "link": "embers/"
 },
   {
@@ -56,8 +52,7 @@
 "world": "philo",
 "place": "La Galerie, Rue de l'Industrie 13, 1201 Geneva",
 "line": "Whereof one cannot speak, thereof one must be silent?",
-"status": "past",
-"link": "not-not-philo/#vol-3"
+"link": "events/not-not-philo-vol-3/"
 },
   {
 "id": "nnp-2",
@@ -68,8 +63,7 @@
 "world": "philo",
 "place": "La Galerie, Rue de l'Industrie 13, 1201 Geneva",
 "line": "Building worlds in an age of collapse one story at a time.",
-"status": "past",
-"link": "not-not-philo/#vol-2"
+"link": "events/not-not-philo-vol-2/"
 },
   {
 "id": "nnp-1",
@@ -80,8 +74,7 @@
 "world": "philo",
 "place": "La Galerie, Rue de l'Industrie 13, 1201 Geneva",
 "line": "What happens when doing becomes the way we decide?",
-"status": "past",
-"link": "not-not-philo/#vol-1"
+"link": "events/not-not-philo-vol-1/"
 },
   {
 "id": "ravember-2025",
@@ -92,7 +85,6 @@
 "world": "embers",
 "place": "Not in Geneva",
 "line": "Invite only, in a hangar, not in Geneva.",
-"status": "past",
 "link": ""
 },
   {
@@ -104,7 +96,6 @@
 "world": "embers",
 "place": "Sonic Meteor, Geneva",
 "line": "Children of the night answered: about 300 of them, from 10pm to 6am, prix libre.",
-"status": "past",
 "link": "embers/"
 },
   {
@@ -116,7 +107,6 @@
 "world": "embers",
 "place": null,
 "line": "Another November, another fire.",
-"status": "past",
 "link": ""
 },
   {
@@ -128,7 +118,6 @@
 "world": "embers",
 "place": "Not in Geneva",
 "line": "Under our earlier name, bonfire.link. Not in Geneva.",
-"status": "past",
 "link": ""
 },
   {
@@ -140,7 +129,6 @@
 "world": "embers",
 "place": null,
 "line": "Another November, another fire.",
-"status": "past",
 "link": ""
 },
   {
@@ -152,7 +140,6 @@
 "world": "embers",
 "place": null,
 "line": "The first one, under our earlier name, bonfire.link.",
-"status": "past",
 "link": ""
 }
 ]
