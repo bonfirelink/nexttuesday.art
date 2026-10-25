@@ -62,6 +62,7 @@
   "philo.salon.body1": "The philo salon format is an intimate space for collective inquiry and shared reflection. The event unfolds through short provocations and evolving constellations of dialogue, giving each voice space to find its place in the flow of conversation. In the background, a low hum of music and soft surroundings hold us in the rhythm of thinking together.",
   "philo.salon.body2": "No prior knowledge required, only curiosity, a willingness to think out loud and a spirit of respectful engagement.",
   "philo.salon.body3": "Conversations move between English and French.",
+  "philo.volume": "Volume",
   "philo.volumes.label": "The volumes so far",
   "philo.vol1.title": "Do-ocracy",
   "philo.vol1.when": "Vol. 1 · Fri 28 Nov 2025",
@@ -168,5 +169,5 @@
   "philo.next.upcoming": "Next volume:",
   "philo.next.more": "The details and the poster",
   "philo.vol4.q": "Cartographies of silence, whispers and sighs",
-  "philo.vol4.line": "On everything that, even when we know what to say, is left unsaid, and the landscapes it carves between us."
+  "philo.vol4.line": "In this fourth edition, we reflect on everything that, even if we know what to say, may still be left unsaid."
 }

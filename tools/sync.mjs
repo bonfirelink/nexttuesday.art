@@ -16,8 +16,8 @@
      <!-- nts:events upcoming -->, <!-- nts:events past -->, <!-- nts:events world=embers -->,
      <!-- nts:events upcoming limit=3 heading=none -->  subsets (same close marker; heading=h2|h3|none)
      <!-- nts:still embers|philo|intersect -->…<!-- /nts:still -->  a still frame
-     <!-- nts:volumes -->…<!-- /nts:volumes -->      /not-not-philo/'s list of past volumes, from the ledger
-     <!-- nts:next -->…<!-- /nts:next -->            its "next volume" section: the upcoming volume, else the placeholder
+     <!-- nts:volumes -->...<!-- /nts:volumes -->      /not-not-philo/'s list of past volumes, from the ledger
+     <!-- nts:next -->...<!-- /nts:next -->            its "next volume" section: the upcoming volume, else the placeholder
    A fragment takes the still named <world>-sm when there is one (philo-sm), else <world>.
    Event pages: every event whose `link` is events/<slug>/ has its page written from
    tools/event-page.mjs (its words are copy keys event.<id>.*), then filled like any page,
@@ -196,8 +196,9 @@ function ledger(prefix, opts) {
 }
 
 // NOT NOT PHILO's volumes are the philo events that have a page, numbered by id (nnp-4)
-const volumes = () => EVENTS.filter((e) => e.world === 'philo' && /^events\/[^/]+\/$/.test(e.link)).sort((a, b) => a.date.localeCompare(b.date));
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const hasPage = (e) => /^events\/[^/]+\/$/.test(e.link);
+const volumes = () => EVENTS.filter((e) => e.world === 'philo' && hasPage(e)).sort((a, b) => a.date.localeCompare(b.date));
+const roman = (n) => [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']].reduce((out, [v, r]) => { while (n >= v) { out += r; n -= v; } return out; }, '');
 const volName = (e) => e.title.split(': ').slice(1).join(': ');
 
 // the past volumes, oldest first; the list grows as events pass
@@ -206,7 +207,7 @@ function volumeList(prefix) {
     const n = e.id.split('-')[1], k = `philo.vol${n}.`;
     for (const f of ['title', 'q', 'line', 'when']) if (COPY[k + f] === undefined) fail(`copy.json has no ${k}${f}, which the volume list of ${e.id} needs`);
     return `<li class="volume" id="vol-${n}" data-nts-draw="fade">
-<p class="num">${ROMAN[n]}<small>Volume ${n}</small></p>
+<p class="num">${roman(+n)}<small>${COPY['philo.volume'] ?? fail('copy.json has no philo.volume')} ${n}</small></p>
 <h3><a href="${prefix}${e.link}" data-nts-copy="${k}title">${esc(COPY[k + 'title'])}</a></h3>
 <p class="q" data-nts-copy="${k}q">${COPY[k + 'q']}</p>
 <p class="l" data-nts-copy="${k}line">${COPY[k + 'line']}</p>
@@ -332,7 +333,7 @@ const check = args.includes('--check');
 const targets = args.filter((a) => !a.startsWith('--'));
 const files = targets.length ? targets.flatMap((t) => { const p = join(root, t); return statSync(p).isDirectory() ? walk(p) : [p]; }) : walk(site);
 // the event pages are written from their template, whether or not the file exists yet
-const generated = new Map(EVENTS.filter((e) => /^events\/[^/]+\/$/.test(e.link)).map((e) => [join(site, e.link, 'index.html'), e]));
+const generated = new Map(EVENTS.filter(hasPage).map((e) => [join(site, e.link, 'index.html'), e]));
 for (const g of generated.keys()) if (!files.includes(g) && (!targets.length || targets.some((t) => g.startsWith(join(root, t))))) files.push(g);
 let changed = 0;
 const filled = new Map(); // code file under _nts -> the regions it holds

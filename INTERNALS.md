@@ -35,9 +35,12 @@ By file in `site/_nts/`:
 - `content/`: `site.json`, `events.json`, `copy.json` (The content source and sync; Adding an initiative).
 - `worlds/`: one kit per initiative (Worlds).
 - `tools/sync.mjs`: fills the shared regions (The content source and sync).
+- `tools/event-page.mjs`: the template of an event page and its calendar file, called by sync (The content source and sync).
 
-One site, five pages: the home (`/`), the three worlds (`/embers/`,
-`/not-not-philo/`, `/intersect/`) and `/events/`. Every page is static
+One site, five hand-kept pages: the home (`/`), the three worlds (`/embers/`,
+`/not-not-philo/`, `/intersect/`) and `/events/`; plus one generated page
+per event whose `link` is `events/<slug>/` (written by sync from
+`tools/event-page.mjs`, with its `event.ics`). Every page is static
 HTML at its own URL under `site/`; all the CSS and JS they share is in
 `site/_nts/`. The type is Fraunces and Instrument Sans by default, IM Fell
 inside INTERSECT only; one favicon; a nav that keeps its font on every
@@ -80,6 +83,7 @@ site/              what GitHub Pages serves (the `site` branch, see tests/INTERN
 tests/             the specs by tier, helpers, fixtures (see tests/INTERNALS.md)
 tools/
   sync.mjs         fills the shared regions of every page from _nts/content
+  event-page.mjs   the event page template and its .ics, called by sync
   gen-sigils.mjs   writes _nts/sigils.svg
   gen-emblem.mjs   writes _nts/parts/emblem-*.html (the home emblem)
   gen-stills.mjs   writes _nts/parts/still-*.{svg,txt}

@@ -150,4 +150,105 @@ test.describe("S5: event pages: upcoming or past, and the calendar file", () => 
     expect(r.status).toBe(1);
     expect(r.stdout).toContain(`would change ${VOL4}event.ics`);
   });
+
+  const copy = () => JSON.parse(readFileSync(path.join(nts, "content/copy.json"), "utf8"));
+  const region = (html, name) => html.match(new RegExp(`<!-- nts:${name} -->([\\s\\S]*?)<!-- /nts:${name} -->`))[1];
+  const series = () => readFileSync(path.join(dir, "site/not-not-philo/index.html"), "utf8");
+
+  test("the series page: on the day Vol 4 is the next volume and not in the list", () => {
+    expect(sync([], "2026-10-27").status).toBe(0);
+    const html = series();
+    expect(region(html, "next")).toContain("The Shape of the Unspoken");
+    expect(region(html, "next")).not.toContain(copy()["philo.next.body1"]);
+    expect(region(html, "volumes")).not.toContain('id="vol-4"');
+    expect(region(html, "volumes")).toContain('id="vol-3"');
+  });
+  test("the series page: the day after, Vol 4 is in the list and the placeholder is back", () => {
+    expect(sync([], "2026-10-28").status).toBe(0);
+    const html = series();
+    expect(region(html, "volumes")).toContain('id="vol-4"');
+    expect(region(html, "volumes")).toContain("<small>Volume 4</small>");
+    expect(region(html, "volumes")).toContain('<p class="num">IV<');
+    expect(region(html, "next")).toContain(copy()["philo.next.body1"]);
+    expect(region(html, "next")).not.toContain("/events/not-not-philo-vol-4/");
+  });
+  test("each page links its neighbours in the series: none before Vol 1 or after Vol 4", () => {
+    expect(sync([], "2026-10-01").status).toBe(0);
+    const rels = (n) => [...page(`site/events/not-not-philo-vol-${n}/`).matchAll(/ rel="(prev|next)"/g)].map((m) => m[1]).sort();
+    expect(rels(1)).toEqual(["next"]);
+    expect(rels(2)).toEqual(["next", "prev"]);
+    expect(rels(4)).toEqual(["prev"]);
+  });
+  test("the back links go to the next-volume band while upcoming, to the volume's place once past", () => {
+    expect(sync([], "2026-10-01").status).toBe(0);
+    expect(page(VOL4)).toContain('href="/not-not-philo/#next" data-nts-copy="event.back"');
+    expect(page(VOL4)).toContain('href="/not-not-philo/#next" data-nts-copy="event.all"');
+    expect(sync([], "2026-10-28").status).toBe(0);
+    expect(page(VOL4)).toContain('href="/not-not-philo/#vol-4" data-nts-copy="event.back"');
+    expect(page(VOL4)).toContain('href="/not-not-philo/#vol-4" data-nts-copy="event.all"');
+  });
+  test("an ISO month ends with the month; a weekly event never ends", () => {
+    const li = (id, today) => { expect(sync([], today).status).toBe(0); return readFileSync(path.join(dir, "site/events/index.html"), "utf8").match(new RegExp(`<li class="([a-z]+)"[^>]*id="ev-${id}"`))[1]; };
+    expect(li("ravember-2026", "2026-11-30")).toBe("upcoming");
+    expect(li("ravember-2026", "2026-12-01")).toBe("past");
+    expect(li("tuesdays", "2030-01-01")).toBe("upcoming");
+  });
+  test("the calendar file's place line escapes its commas, and its stamp is fixed", () => {
+    expect(sync([], "2026-10-01").status).toBe(0);
+    const ics = readFileSync(path.join(dir, VOL4, "event.ics"), "utf8");
+    expect(ics).toContain("LOCATION:La Galerie\\, Rue de l'Industrie 13\\, 1201 Genève\r\n");
+    expect(ics).toContain("DTSTAMP:20261025T000000Z\r\n");
+  });
+  test("hours past midnight end on the next day, and copy entities are decoded", () => {
+    const ev = path.join(dir, "site/_nts/content/events.json"), cp = path.join(dir, "site/_nts/content/copy.json");
+    const events = JSON.parse(readFileSync(ev, "utf8"));
+    events.find((e) => e.id === "nnp-4").time = "22:00-01:00";
+    writeFileSync(ev, JSON.stringify(events, null, 2));
+    const c = JSON.parse(readFileSync(cp, "utf8"));
+    c["event.nnp-4.tagline"] = "Salt &amp; light &lt;3 &rsquo;n&#39; &#x41;";
+    writeFileSync(cp, JSON.stringify(c, null, 2));
+    expect(sync([], "2026-10-01").status).toBe(0);
+    const flat = readFileSync(path.join(dir, VOL4, "event.ics"), "utf8").replace(/\r\n /g, "");
+    expect(flat).toContain("DTSTART;TZID=Europe/Zurich:20261027T220000\r\n");
+    expect(flat).toContain("DTEND;TZID=Europe/Zurich:20261028T010000\r\n");
+    expect(flat).toContain("DESCRIPTION:Salt & light <3 ’n' A\\n\\nhttps");
+  });
+  test("a missing copy key fails with its name; a non-philo event page is refused", () => {
+    const cp = path.join(dir, "site/_nts/content/copy.json"), ev = path.join(dir, "site/_nts/content/events.json");
+    const c = JSON.parse(readFileSync(cp, "utf8"));
+    delete c["event.nnp-4.alt"];
+    writeFileSync(cp, JSON.stringify(c, null, 2));
+    let r = sync(["--check"], "2026-10-01");
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("event.nnp-4.alt");
+    writeFileSync(cp, JSON.stringify({ ...c, "event.nnp-4.alt": "x" }, null, 2));
+    const events = JSON.parse(readFileSync(ev, "utf8"));
+    events.find((e) => e.id === "nnp-4").world = "embers";
+    writeFileSync(ev, JSON.stringify(events, null, 2));
+    r = sync(["--check"], "2026-10-01");
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/nnp-4.*philo/);
+  });
+});
+
+// S6 the copy of an event page and its row in events.json tell the same day and hours:
+// the row drives the calendar file and the ledger, the copy is what the page says.
+test("S6: an event page's `when` copy agrees with its row's date and time", () => {
+  const events = JSON.parse(readFileSync(path.join(nts, "content/events.json"), "utf8"));
+  const copy = JSON.parse(readFileSync(path.join(nts, "content/copy.json"), "utf8"));
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const paged = events.filter((e) => /^events\/[^/]+\/$/.test(e.link));
+  expect(paged.length).toBeGreaterThan(0);
+  for (const e of paged) {
+    const [y, m, d] = e.date.split("-").map(Number);
+    const hours = (e.time || "").split("-").map((t) => t.replace(":", "h"));
+    const n = e.id.split("-")[1];
+    const long = new RegExp(`\\b${d} ${MONTHS[m - 1]} ${y}\\b`);
+    const short = new RegExp(`\\b${d} ${MONTHS[m - 1].slice(0, 3)} ${y}\\b`);
+    const when = copy[`event.${e.id}.when`];
+    expect(when, `event.${e.id}.when`).toMatch(long);
+    for (const h of hours) expect(when, `event.${e.id}.when hours`).toContain(h);
+    if (e.world === "philo") expect(copy[`philo.vol${n}.when`], `philo.vol${n}.when`).toMatch(short);
+    expect(e.display_date, `${e.id} display_date`).toMatch(short);
+  }
 });
