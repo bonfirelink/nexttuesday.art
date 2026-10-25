@@ -4,28 +4,54 @@
 // then fills: its shared regions and every data-nts-copy slot. One template for
 // every volume of NOT NOT PHILO; the event is a row of events.json, its words are
 // the copy keys `event.<id>.*` (tagline, when, p1..pN, fig, alt, meta, og, entry).
+// eventIcs writes its calendar file, event.ics beside the page.
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ORIGIN = 'https://nexttuesday.art';
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23f4ecdc'/%3E%3Cg fill='none' stroke='%23141312' stroke-width='3'%3E%3Ccircle cx='32' cy='32' r='26'/%3E%3Cpath d='M32 11L41.3 51.8L15.2 19.1L52.9 37.3L11.1 37.3L48.8 19.1L22.7 51.8Z'/%3E%3C/g%3E%3C/svg%3E";
 const FONTS = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..700,0..100,0..1;1,9..144,400..700,0..100,0..1&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Archivo:wdth,wght@100..125,600..900&family=Red+Hat+Mono:wght@400;500;700&display=swap';
 const NAV_FACE = 'https://fonts.gstatic.com/s/instrumentsans/v4/pxiTypc9vsFDm051Uf6KVwgkfoSxQ0GsQv8ToedPibnr0SZe1Q.woff2';
 
-export function eventPage(e, COPY) {
+// the venue's address on OpenStreetMap: a plain link, no embed and no script
+const mapHref = (address) => `https://www.openstreetmap.org/search?query=${encodeURIComponent(address)}`;
+// drawn icons, stroked in currentColor (pages.css sets the stroke)
+const ICON = {
+  pin: '<svg class="ev-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.5s4.8-4.4 4.8-8.1a4.8 4.8 0 0 0-9.6 0c0 3.7 4.8 8.1 4.8 8.1Z"/><circle cx="8" cy="6.4" r="1.7"/></svg>',
+  cal: '<svg class="ev-ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3M8 8.5v4M6 10.5h4"/></svg>',
+};
+
+// `nav` holds the volume's neighbours in the series, by date: { prev, next }, each an event or
+// undefined. An upcoming event offers its .ics and its entry; a past one says when it took place.
+export function eventPage(e, COPY, nav = {}) {
   const k = `event.${e.id}.`;
   const c = (key) => COPY[k + key];
   const dir = e.link.replace(/\/$/, '');
   const num = e.id.split('-')[1];
+  const past = e.status === 'past';
   // "NOT NOT PHILO, Vol. 4: The Shape of the Unspoken": the series bar, then the name
   const [series, ...rest] = e.title.split(': ');
   const paras = [];
   for (let n = 1; c('p' + n) !== undefined; n++) paras.push(`<p data-nts-copy="${k}p${n}">${c('p' + n)}</p>`);
+  // "Tuesday 27 October 2026, 20h00 ~ 22h00": the day as the strong line, the hours under it
+  const when = c('when'), cut = when.lastIndexOf(', ');
+  const day = cut < 0 ? when : when.slice(0, cut), hours = cut < 0 ? '' : when.slice(cut + 2);
+  // "La Galerie, Rue de l'Industrie 13, 1201 Genève": the venue, then the address the map searches
+  const at = e.place.indexOf(', ');
+  const venue = at < 0 ? e.place : e.place.slice(0, at), address = at < 0 ? '' : e.place.slice(at + 2);
   const row = (label, value, attr) => `<div><dt data-nts-copy="event.facts.${label}">${COPY['event.facts.' + label]}</dt><dd${attr || ''}>${value}</dd></div>`;
   const facts = [
-    row('when', c('when'), ` data-nts-copy="${k}when"`),
-    row('where', esc(e.place)),
+    row('when', `<time class="ev-main" datetime="${e.date}">${day}</time>${hours ? `<span class="ev-sub">${hours}</span>` : ''}`),
+    row('where', `<span class="ev-main">${esc(venue)}</span>${address ? `<a class="ev-sub ev-map" href="${mapHref(address)}">${ICON.pin}<span>${esc(address)}</span></a>` : ''}`),
     row('spoken', COPY['event.spoken'], ' data-nts-copy="event.spoken"'),
-    c('entry') !== undefined ? row('entry', c('entry'), ` class="free" data-nts-copy="${k}entry"`) : '',
-  ].join('\n');
+    !past && c('entry') !== undefined ? row('entry', `<span class="ev-free philo-bar caps" data-nts-copy="${k}entry">${c('entry')}</span>`) : '',
+  ].filter(Boolean).join('\n');
+  const status = past
+    ? `<p class="ev-past"><span data-nts-copy="event.past">${COPY['event.past']}</span> <time datetime="${e.date}">${day}</time>.</p>`
+    : `<p class="ev-act"><a class="ev-cal" href="/${dir}/event.ics">${ICON.cal}<span data-nts-copy="event.calendar">${COPY['event.calendar']}</span></a></p>`;
+  const vol = (side) => {
+    const v = nav[side];
+    if (!v) return '';
+    return `<a class="ev-vol ${side}" href="/${v.link}" rel="${side}"><span class="ev-vol-k" data-nts-copy="event.${side}">${COPY['event.' + side]}</span> <span class="ev-vol-n">${esc(v.title.split(': ').slice(1).join(': '))}</span></a>`;
+  };
   const poster = `/${dir}/poster`;
   return `<!doctype html>
 <html lang="en">
@@ -62,25 +88,34 @@ export function eventPage(e, COPY) {
 <!-- nts:header -->
 <!-- /nts:header -->
 
-<main class="event wrap">
+<main class="event wrap${past ? ' is-past' : ''}">
   <a class="ev-back" href="/not-not-philo/#vol-${num}" data-nts-copy="event.back">${COPY['event.back']}</a>
   <header class="ev-head">
-    <p class="ev-eyebrow" data-nts-copy="event.eyebrow">${COPY['event.eyebrow']}</p>
     <h1 id="title" class="ev-title"><span class="series"><span class="philo-bar caps wrap-ok">${esc(series)}:</span></span> <span class="name philo-key">${esc(rest.join(': '))}</span></h1>
     <p class="ev-tag" data-nts-copy="${k}tagline">${c('tagline')}</p>
   </header>
   <div class="ev-grid">
-    <dl class="ev-facts">
+    <div class="ev-card">
+      <dl class="ev-facts">
 ${facts}
-    </dl>
+      </dl>
+      ${status}
+    </div>
     <figure class="ev-plate">
-      <div class="mat"><img src="${poster}-1200.webp" srcset="${poster}-600.webp 600w, ${poster}-1200.webp 1200w" sizes="(min-width: 900px) 17rem, calc(100vw - 32px)" width="1200" height="1200" loading="lazy" decoding="async" alt="${esc(c('alt'))}"></div>
+      <div class="mat"><img src="${poster}-1200.webp" srcset="${poster}-600.webp 600w, ${poster}-1200.webp 1200w" sizes="(min-width: 900px) 20rem, calc(100vw - 32px)" width="1200" height="1200" loading="lazy" decoding="async" alt="${esc(c('alt'))}"></div>
       <figcaption class="ev-cap" data-nts-copy="${k}fig">${c('fig')}</figcaption>
     </figure>
     <div class="ev-body prose">
 ${paras.join('\n')}
     </div>
   </div>
+  <footer class="ev-foot">
+    <nav class="ev-vols" aria-label="${esc(COPY['event.volumes'])}">
+      ${vol('prev')}
+      ${vol('next')}
+    </nav>
+    <p class="ev-sign"><a href="/not-not-philo/#vol-${num}" data-nts-copy="event.all">${COPY['event.all']}</a> <span data-nts-copy="event.sign">${COPY['event.sign']}</span></p>
+  </footer>
 </main>
 
 <!-- nts:footer -->
@@ -88,4 +123,45 @@ ${paras.join('\n')}
 </body>
 </html>
 `;
+}
+
+// The event as an iCalendar file (RFC 5545), for "Add to calendar": the hours of `time`
+// ("20:00-22:00") on `date`, in Geneva's time zone, which the file carries as a VTIMEZONE so
+// every calendar app reads the hours the same. DTSTAMP is the day, so the file is stable and
+// sync --check can compare it. Undefined when the event has no time or no full date.
+const icsText = (s) => String(s).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\\/g, '\\\\').replace(/([;,])/g, '\\$1').replace(/\n/g, '\\n');
+// a line longer than 75 octets folds onto continuation lines, each starting with a space
+const fold = (line) => {
+  const out = [];
+  let cur = '', n = 0;
+  for (const ch of line) {
+    const b = Buffer.byteLength(ch);
+    if (n + b > (out.length ? 74 : 75)) { out.push(cur); cur = ''; n = 0; }
+    cur += ch; n += b;
+  }
+  out.push(cur);
+  return out.join('\r\n ');
+};
+export function eventIcs(e, COPY) {
+  const m = /^(\d{2}):(\d{2})-(\d{2}):(\d{2})$/.exec(e.time || '');
+  if (!m || !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) return undefined;
+  const d = e.date.replace(/-/g, '');
+  const url = `${ORIGIN}/${e.link}`;
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Next Tuesday Society//nexttuesday.art//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VTIMEZONE', 'TZID:Europe/Zurich',
+    'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'TZNAME:CEST', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT',
+    'BEGIN:STANDARD', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:CET', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD',
+    'END:VTIMEZONE',
+    'BEGIN:VEVENT',
+    `UID:${e.id}@nexttuesday.art`,
+    `DTSTAMP:${d}T000000Z`,
+    `DTSTART;TZID=Europe/Zurich:${d}T${m[1]}${m[2]}00`,
+    `DTEND;TZID=Europe/Zurich:${d}T${m[3]}${m[4]}00`,
+    `SUMMARY:${icsText(e.title)}`,
+    `LOCATION:${icsText(e.place)}`,
+    `DESCRIPTION:${icsText(`${COPY[`event.${e.id}.tagline`]}\n\n${url}`)}`,
+    `URL:${url}`,
+    'END:VEVENT', 'END:VCALENDAR', '',
+  ].map(fold).join('\r\n');
 }

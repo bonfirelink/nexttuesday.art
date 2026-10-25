@@ -17,6 +17,7 @@ const MIME = {
   ".webp": "image/webp",
   ".woff2": "font/woff2",
   ".ico": "image/x-icon",
+  ".ics": "text/calendar; charset=utf-8",
 };
 
 export const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../site");

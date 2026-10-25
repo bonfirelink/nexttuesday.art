@@ -20,7 +20,8 @@
      <!-- nts:next -->…<!-- /nts:next -->            its "next volume" section: the upcoming volume, else the placeholder
    A fragment takes the still named <world>-sm when there is one (philo-sm), else <world>.
    Event pages: every event whose `link` is events/<slug>/ has its page written from
-   tools/event-page.mjs (its words are copy keys event.<id>.*), then filled like any page.
+   tools/event-page.mjs (its words are copy keys event.<id>.*), then filled like any page,
+  with its calendar file beside it (event.ics, from the event's `date` and `time`).
    The ledger's upcoming/past is derived from each event's `date` and today (NTS_TODAY=YYYY-MM-DD
    sets today, in the tests): see statusOf.
    Attributes:
@@ -54,7 +55,7 @@
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { eventPage } from './event-page.mjs';
+import { eventPage, eventIcs } from './event-page.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = process.env.NTS_SYNC_ROOT || join(here, '..');
@@ -335,9 +336,11 @@ const generated = new Map(EVENTS.filter((e) => /^events\/[^/]+\/$/.test(e.link))
 for (const g of generated.keys()) if (!files.includes(g) && (!targets.length || targets.some((t) => g.startsWith(join(root, t))))) files.push(g);
 let changed = 0;
 const filled = new Map(); // code file under _nts -> the regions it holds
+// a volume's neighbours in the series, by date, for the page's foot
+const neighbours = (e) => { const v = volumes(), i = v.indexOf(e); return i < 0 ? {} : { prev: v[i - 1], next: v[i + 1] }; };
 for (const f of files) {
   const e = generated.get(f);
-  const src = e ? eventPage(e, COPY) : read(f);
+  const src = e ? eventPage(e, COPY, neighbours(e)) : read(f);
   const code = /\.(css|js)$/.test(f);
   if (!code && !/<!-- nts:|data-nts-(copy|fragment)=/.test(src)) continue;
   const r = code ? syncCode(f) : sync(f, e ? src : undefined);
@@ -348,6 +351,16 @@ for (const f of files) {
     if (check) console.log('would change', relative(root, f));
     else { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, after); console.log('synced', relative(root, f)); }
   }
+}
+// each event page's calendar file, event.ics beside it, written whatever the event's status
+// (the page links it only while the event is upcoming)
+for (const [f, e] of generated) {
+  if (!files.includes(f)) continue;
+  const ics = eventIcs(e, COPY), out = join(dirname(f), 'event.ics');
+  if (ics === undefined || (existsSync(out) && read(out) === ics)) continue;
+  changed++;
+  if (check) console.log('would change', relative(root, out));
+  else { mkdirSync(dirname(out), { recursive: true }); writeFileSync(out, ics); console.log('synced', relative(root, out)); }
 }
 // every region is in its file, whenever that file was synced
 for (const [name, [file]] of Object.entries(REGIONS)) if (filled.has(file) && !filled.get(file).includes(name)) fail(`nts:${name} missing from ${file}`);
